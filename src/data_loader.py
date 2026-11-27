@@ -62,6 +62,8 @@ def load_survey_data(
     df = pd.read_excel(path, sheet_name="Survey_Data_SYNTHETIC")
     try:
         notice_df = pd.read_excel(path, sheet_name="SYNTHETIC_NOTICE")
+        if "Value" in notice_df.columns:
+            notice_df["Value"] = notice_df["Value"].astype(str)
     except Exception:
         notice_df = pd.DataFrame(columns=["Field", "Value"])
 
