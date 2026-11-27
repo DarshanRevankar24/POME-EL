@@ -71,6 +71,51 @@ def load_survey_data(
     return df, notice_df
 
 
+REQUIRED_SURVEY_COLUMNS = [
+    "Age_Group",
+    "Gender",
+    "Most_Used_Platform",
+    "Daily_Social_Media_Time",
+    "Regularly_Engage_With_Product_Content",
+    "Social_Media_Product_Discovery",
+    "User_Reviews_Influence",
+    "Influencer_Influence",
+    "Trends_Influence",
+    "Product_Information_Usefulness",
+    "Recommendation_Credibility_Trust",
+    "Purchase_Intention_Score",
+    "Purchased_Due_To_Social_Media",
+    "External_Information_Comparison",
+    "Overall_Social_Media_Influence",
+]
+
+
+def load_uploaded_survey(uploaded_file) -> tuple[pd.DataFrame | None, str | None]:
+    """Load and validate a user-uploaded CSV or Excel survey file."""
+    try:
+        name = getattr(uploaded_file, "name", "").lower()
+        if name.endswith(".csv"):
+            df = pd.read_csv(uploaded_file)
+        else:
+            xl = pd.ExcelFile(uploaded_file)
+            sheet = "Survey_Data_SYNTHETIC" if "Survey_Data_SYNTHETIC" in xl.sheet_names else xl.sheet_names[0]
+            df = xl.parse(sheet)
+    except Exception as exc:
+        return None, f"Could not read file: {exc}"
+
+    missing = [col for col in REQUIRED_SURVEY_COLUMNS if col not in df.columns]
+    if missing:
+        return None, f"Missing required columns: {', '.join(missing)}"
+
+    if len(df) < 20:
+        return None, "Uploaded dataset must contain at least 20 rows for analysis."
+
+    if "Full_Name" not in df.columns:
+        df["Full_Name"] = [f"Respondent_{i+1}" for i in range(len(df))]
+
+    return enrich_features(df), None
+
+
 def enrich_features(df: pd.DataFrame) -> pd.DataFrame:
     """Add ordered categories and composite behavioral indices."""
     out = df.copy()

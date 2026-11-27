@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import unittest
 
-from src.data_loader import filter_survey_data, load_survey_data
-from src.ml_engine import predict_single_consumer, train_and_evaluate_models
-from src.recommender import generate_recommendations
+from src.data_loader import filter_survey_data, load_survey_data, load_uploaded_survey
+from src.ml_engine import (
+    explain_single_prediction,
+    predict_single_consumer,
+    train_and_evaluate_models,
+)
+from src.recommender import estimate_roi_breakeven, generate_recommendations
 from src.stats_engine import (
     compute_correlation_matrix,
     run_chi_square_tests,
@@ -84,6 +88,40 @@ class TestGenZAnalytics(unittest.TestCase):
         self.assertFalse(rec["platform_df"].empty)
         self.assertFalse(rec["lever_df"].empty)
         self.assertEqual(len(rec["top_formats"]), 4)
+        self.assertEqual(len(rec["roadmap"]), 3)
+
+        roi = estimate_roi_breakeven(monthly_budget=1000.0, avg_order_value=50.0, gross_margin_pct=50.0)
+        self.assertEqual(roi["profit_per_order"], 25.0)
+        self.assertEqual(roi["breakeven_orders"], 40)
+
+    def test_explainability_and_upload_validation(self):
+        ml_res = train_and_evaluate_models(self.df)
+        sample = {
+            "Regularly_Engage_With_Product_Content": 4,
+            "Social_Media_Product_Discovery": 4,
+            "User_Reviews_Influence": 5,
+            "Influencer_Influence": 3,
+            "Trends_Influence": 3,
+            "Product_Information_Usefulness": 5,
+            "Recommendation_Credibility_Trust": 5,
+            "External_Information_Comparison": 4,
+            "Overall_Social_Media_Influence": 4,
+            "Daily_Time_Numeric": 3.0,
+            "Most_Used_Platform": "Instagram",
+            "Age_Group": "18-21",
+            "Gender": "Female",
+        }
+        exp = explain_single_prediction(ml_res["best_reg_pipe"], self.df, sample)
+        self.assertIn("Driver", exp.columns)
+        self.assertIn("Impact on Score", exp.columns)
+        self.assertGreater(len(exp), 5)
+
+        import io
+        csv_buf = io.BytesIO(self.df.head(30).to_csv(index=False).encode("utf-8"))
+        csv_buf.name = "real_survey.csv"
+        up_df, err = load_uploaded_survey(csv_buf)
+        self.assertIsNone(err)
+        self.assertEqual(len(up_df), 30)
 
 
 if __name__ == "__main__":

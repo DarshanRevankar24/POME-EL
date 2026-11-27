@@ -18,12 +18,19 @@ from src.data_loader import (
     PURCHASE_FREQ_ORDER,
     filter_survey_data,
     load_survey_data,
+    load_uploaded_survey,
 )
-from src.ml_engine import predict_single_consumer, train_and_evaluate_models
+from src.ml_engine import (
+    explain_single_prediction,
+    predict_single_consumer,
+    train_and_evaluate_models,
+)
 from src.recommender import (
     BUSINESS_CATEGORIES,
+    ETHICAL_TRUST_PRACTICES,
     MARKETING_GOALS,
     TEAM_CAPACITIES,
+    estimate_roi_breakeven,
     generate_recommendations,
 )
 from src.stats_engine import (
@@ -145,37 +152,67 @@ def render_kpi_card(label: str, value: str, sub: str) -> None:
 # ---------------------------------------------------------------------------
 # Load Data & Sidebar Filters
 # ---------------------------------------------------------------------------
-raw_df, notice_df = get_data()
+default_df, notice_df = get_data()
 
 with st.sidebar:
+    st.title("📂 Dataset Source")
+    uploaded_file = st.file_uploader(
+        "Upload Real Survey (.csv / .xlsx)",
+        type=["csv", "xlsx"],
+        help="Drop in your own survey dataset using the same column schema to retrain all stats, ML models & business plans.",
+    )
+    if uploaded_file is not None:
+        up_df, err_msg = load_uploaded_survey(uploaded_file)
+        if err_msg:
+            st.error(err_msg)
+            raw_df = default_df
+            data_source_label = "Built-in Survey Dataset (Fallback)"
+        else:
+            raw_df = up_df
+            data_source_label = f"Uploaded: {uploaded_file.name}"
+            notice_df = pd.DataFrame(
+                [{"Field": "Source", "Value": uploaded_file.name}, {"Field": "Rows", "Value": str(len(raw_df))}]
+            )
+    else:
+        raw_df = default_df
+        data_source_label = "Built-in Survey Dataset (consumer_social_media_survey.xlsx)"
+
+    st.divider()
     st.title("🎛️ Audience Filters")
     st.caption("Slice the Gen Z survey cohort dynamically across all charts and statistical tests.")
 
+    avail_ages = [a for a in AGE_GROUP_ORDER if a in raw_df["Age_Group"].astype(str).unique()]
+    if not avail_ages:
+        avail_ages = sorted(raw_df["Age_Group"].astype(str).unique().tolist())
+
     sel_ages = st.multiselect(
         "Age Group",
-        options=AGE_GROUP_ORDER,
-        default=AGE_GROUP_ORDER,
+        options=avail_ages,
+        default=avail_ages,
     )
     sel_genders = st.multiselect(
         "Gender",
-        options=sorted(raw_df["Gender"].unique().tolist()),
-        default=sorted(raw_df["Gender"].unique().tolist()),
+        options=sorted(raw_df["Gender"].astype(str).unique().tolist()),
+        default=sorted(raw_df["Gender"].astype(str).unique().tolist()),
     )
     sel_platforms = st.multiselect(
         "Most Used Platform",
         options=raw_df["Most_Used_Platform"].value_counts().index.tolist(),
         default=raw_df["Most_Used_Platform"].value_counts().index.tolist(),
     )
+    avail_times = [t for t in DAILY_TIME_ORDER if t in raw_df["Daily_Social_Media_Time"].astype(str).unique()]
+    if not avail_times:
+        avail_times = sorted(raw_df["Daily_Social_Media_Time"].astype(str).unique().tolist())
     sel_times = st.multiselect(
         "Daily Social Media Time",
-        options=DAILY_TIME_ORDER,
-        default=DAILY_TIME_ORDER,
+        options=avail_times,
+        default=avail_times,
     )
 
     st.divider()
     st.markdown("**Data Trust & Provenance**")
     st.info(
-        f"Verified **{len(raw_df):,}** Gen Z records (`consumer_social_media_survey.xlsx`). "
+        f"Active: **{data_source_label}** ({len(raw_df):,} records). "
         "All recommendations are backed by 5-fold cross-validated ML & statistical significance tests."
     )
 
@@ -342,6 +379,22 @@ with tab1:
     )
     fig_conv.update_layout(height=360)
     st.plotly_chart(fig_conv, width="stretch")
+
+    # Societal & Digital Well-Being Insight
+    heavy_df = df[df["Daily_Social_Media_Time"] == "More than 5 hours"]
+    moderate_df = df[df["Daily_Social_Media_Time"] == "1-2 hours"]
+    if not heavy_df.empty and not moderate_df.empty:
+        st.markdown(
+            f"""
+            <div class="insight-box">
+            <b>🌱 Digital Well-Being & Mindful Consumption Insight:</b> Heavy daily users (&gt;5 hrs/day, n={len(heavy_df)})
+            report a mean Trend Influence of <b>{heavy_df['Trends_Influence'].mean():.2f}/5</b> vs.
+            <b>{moderate_df['Trends_Influence'].mean():.2f}/5</b> for moderate users (1–2 hrs/day, n={len(moderate_df)}).
+            Businesses should prioritize genuinely useful product education over impulse-driven FOMO tactics.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 # ===========================================================================
 # TAB 2: Content Formats & Promotional Strategies (Objective 2)
@@ -640,6 +693,23 @@ with tab4:
         )
         p3.metric("Segment Classification", tier_label)
 
+        # Explainable AI Driver Breakdown
+        explain_df = explain_single_prediction(ml_res["best_reg_pipe"], df, sim_input)
+        explain_df["Direction"] = np.where(
+            explain_df["Impact on Score"] >= 0, "Positive Lift", "Negative Drag"
+        )
+        fig_exp = px.bar(
+            explain_df.head(8).sort_values("Impact on Score", ascending=True),
+            x="Impact on Score",
+            y="Driver",
+            color="Direction",
+            orientation="h",
+            title="Explainable AI: Why the Model Predicted This Score (vs. Cohort Median)",
+            color_discrete_map={"Positive Lift": "#10b981", "Negative Drag": "#ef4444"},
+        )
+        fig_exp.update_layout(height=340)
+        st.plotly_chart(fig_exp, width="stretch")
+
 # ===========================================================================
 # TAB 5: Business Expansion Planner (Objective 5)
 # ===========================================================================
@@ -730,9 +800,38 @@ with tab5:
         st.markdown("#### 3. High-ROI Content & Trust Levers")
         st.dataframe(lever_df, width="stretch", hide_index=True)
 
-    st.markdown("#### 4. 90-Day Business Expansion Roadmap")
+    # ROI & Break-Even Estimator
+    st.markdown("#### 4. Business ROI & Break-Even Estimator")
+    roi_c1, roi_c2, roi_c3, roi_c4, roi_c5 = st.columns(5)
+    with roi_c1:
+        aov = st.number_input("Avg Order Value ($)", min_value=1.0, max_value=10000.0, value=35.0, step=5.0)
+    with roi_c2:
+        margin_pct = st.number_input("Gross Margin (%)", min_value=5.0, max_value=95.0, value=45.0, step=5.0)
+    roi = estimate_roi_breakeven(float(monthly_budget), float(aov), float(margin_pct))
+    with roi_c3:
+        st.metric("Profit per Order", f"${roi['profit_per_order']:,.2f}")
+    with roi_c4:
+        st.metric("Break-Even Orders / Mo", f"{roi['breakeven_orders']:,}")
+    with roi_c5:
+        st.metric("Max Target CPA", f"${roi['target_max_cpa']:,.2f}")
+
+    st.markdown("#### 5. 90-Day Business Expansion Roadmap")
     roadmap_df = pd.DataFrame(rec["roadmap"])
     st.dataframe(roadmap_df, width="stretch", hide_index=True)
+
+    # Ethical Marketing & Consumer Trust Guardrails
+    st.markdown("#### 6. Ethical Marketing & Consumer Trust Guardrail Checklist")
+    st.caption(
+        "Since Recommendation Credibility & Trust is the #1 ML predictor of Gen Z purchase intention, ethical transparency directly drives sustainable revenue."
+    )
+    eth_cols = st.columns(len(ETHICAL_TRUST_PRACTICES))
+    checked_count = 0
+    for idx, (practice, reason) in enumerate(ETHICAL_TRUST_PRACTICES):
+        with eth_cols[idx]:
+            if st.checkbox(practice, value=(idx < 3), key=f"eth_{idx}", help=reason):
+                checked_count += 1
+    eth_score = int((checked_count / len(ETHICAL_TRUST_PRACTICES)) * 100)
+    st.progress(eth_score / 100.0, text=f"Ethical Trust Readiness Score: {eth_score}% ({checked_count}/{len(ETHICAL_TRUST_PRACTICES)} practices adopted)")
 
     rc_left, rc_right = st.columns(2)
     with rc_left:

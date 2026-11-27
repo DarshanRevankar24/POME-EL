@@ -198,3 +198,43 @@ def predict_single_consumer(
         "predicted_score": round(pred_score, 2),
         "high_intent_probability": round(high_intent_prob * 100.0, 1),
     }
+
+
+def explain_single_prediction(
+    reg_pipe: Pipeline,
+    df: pd.DataFrame,
+    input_dict: dict[str, Any],
+) -> pd.DataFrame:
+    """Compute local sensitivity (one-at-a-time delta vs. dataset baseline) for explainability."""
+    baseline: dict[str, Any] = {}
+    for col in NUMERIC_FEATURES:
+        if col in df.columns:
+            baseline[col] = float(df[col].median())
+    for col in CATEGORICAL_FEATURES:
+        if col in df.columns:
+            baseline[col] = str(df[col].mode().iloc[0])
+
+    base_row = pd.DataFrame([baseline])
+    base_pred = float(np.clip(reg_pipe.predict(base_row)[0], 1.0, 5.0))
+
+    rows = []
+    for col in NUMERIC_FEATURES:
+        if col not in input_dict or col not in baseline:
+            continue
+        perturbed = baseline.copy()
+        perturbed[col] = input_dict[col]
+        new_pred = float(np.clip(reg_pipe.predict(pd.DataFrame([perturbed]))[0], 1.0, 5.0))
+        delta = new_pred - base_pred
+        rows.append(
+            {
+                "Driver": FEATURE_LABELS.get(col, col.replace("_", " ")),
+                "Your Input": input_dict[col],
+                "Cohort Median": round(float(baseline[col]), 1),
+                "Impact on Score": round(delta, 3),
+            }
+        )
+
+    out = pd.DataFrame(rows)
+    out["AbsImpact"] = out["Impact on Score"].abs()
+    out = out.sort_values("AbsImpact", ascending=False).drop(columns=["AbsImpact"]).reset_index(drop=True)
+    return out

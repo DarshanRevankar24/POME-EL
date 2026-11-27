@@ -114,6 +114,21 @@ BUSINESS_CATEGORIES: dict[str, dict[str, Any]] = {
         ],
         "trust_lever": "Show the product in real everyday spaces with clear pricing and durability proof.",
     },
+    "Local Artisan / Social Enterprise (Zero-Ad Organic)": {
+        "driver_weights": {
+            "Recommendation_Credibility_Trust": 0.35,
+            "User_Reviews_Influence": 0.30,
+            "Social_Media_Product_Discovery": 0.20,
+            "Product_Information_Usefulness": 0.15,
+        },
+        "top_formats": [
+            "Behind-the-Scenes Craft & Maker Story Reels/Shorts ($0 cost)",
+            "Community & Customer Appreciation Video Testimonials",
+            "Transparent Impact & Sourcing Breakdowns",
+            "WhatsApp / DM Order Links & Local Community Collaborations",
+        ],
+        "trust_lever": "Lead with authentic human storytelling, transparent pricing, and community word-of-mouth—Gen Z rewards authenticity over polished ads.",
+    },
 }
 
 MARKETING_GOALS = {
@@ -293,3 +308,27 @@ def generate_recommendations(
         "best_usage_segment": str(best_time_row["Daily_Social_Media_Time"]),
         "best_usage_intent": round(float(best_time_row["mean"]), 2),
     }
+
+
+def estimate_roi_breakeven(
+    monthly_budget: float,
+    avg_order_value: float,
+    gross_margin_pct: float,
+) -> dict[str, float]:
+    """Calculate monthly break-even orders and maximum target CPA."""
+    profit_per_order = max(avg_order_value * (gross_margin_pct / 100.0), 0.01)
+    breakeven_orders = float(np.ceil(monthly_budget / profit_per_order)) if monthly_budget > 0 else 0.0
+    return {
+        "profit_per_order": round(profit_per_order, 2),
+        "breakeven_orders": int(breakeven_orders),
+        "target_max_cpa": round(profit_per_order, 2),
+    }
+
+
+ETHICAL_TRUST_PRACTICES = [
+    ("Transparent Pricing & No Hidden Fees", "Eliminates external comparison drop-off"),
+    ("Verified Customer Reviews (Unfiltered)", "Directly boosts User Reviews Influence"),
+    ("Clear #Sponsored / #Ad Creator Disclosures", "Protects Recommendation Credibility & Trust"),
+    ("Honest Product Specs & Return Policy", "Maximizes Product Information Usefulness"),
+    ("Zero Fake Scarcity / Countdown Timers", "Prevents Gen Z skepticism and brand churn"),
+]
