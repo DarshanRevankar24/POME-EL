@@ -1,0 +1,90 @@
+"""Unit tests for data loading, statistics, ML modeling, and recommender modules."""
+
+from __future__ import annotations
+
+import unittest
+
+from src.data_loader import filter_survey_data, load_survey_data
+from src.ml_engine import predict_single_consumer, train_and_evaluate_models
+from src.recommender import generate_recommendations
+from src.stats_engine import (
+    compute_correlation_matrix,
+    run_chi_square_tests,
+    run_group_comparison_tests,
+    run_ols_regression,
+)
+
+
+class TestGenZAnalytics(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.df, cls.notice_df = load_survey_data()
+
+    def test_data_loaded_and_enriched(self):
+        self.assertEqual(len(self.df), 1000)
+        self.assertIn("Engagement_Index", self.df.columns)
+        self.assertIn("High_Purchase_Intention", self.df.columns)
+        self.assertFalse(self.notice_df.empty)
+
+    def test_filtering(self):
+        sub = filter_survey_data(self.df, age_groups=["18-21"], platforms=["Instagram"])
+        self.assertTrue((sub["Age_Group"] == "18-21").all())
+        self.assertTrue((sub["Most_Used_Platform"] == "Instagram").all())
+        self.assertGreater(len(sub), 0)
+
+    def test_statistics_engine(self):
+        corr, pval = compute_correlation_matrix(self.df, method="spearman")
+        self.assertEqual(corr.shape, pval.shape)
+        self.assertGreater(corr.loc["Recommendation_Credibility_Trust", "Purchase_Intention_Score"], 0.5)
+
+        grp = run_group_comparison_tests(self.df)
+        self.assertGreaterEqual(len(grp), 4)
+
+        chi = run_chi_square_tests(self.df)
+        self.assertGreaterEqual(len(chi), 4)
+
+        ols = run_ols_regression(self.df)
+        self.assertIn("r2", ols)
+        self.assertGreater(ols["r2"], 0.4)
+
+    def test_ml_engine_and_predictor(self):
+        ml_res = train_and_evaluate_models(self.df)
+        self.assertNotIn("error", ml_res)
+        self.assertEqual(len(ml_res["reg_results"]), 3)
+        self.assertEqual(len(ml_res["clf_results"]), 3)
+        self.assertGreater(ml_res["reg_results"].iloc[0]["Test R²"], 0.45)
+
+        sample = {
+            "Regularly_Engage_With_Product_Content": 4,
+            "Social_Media_Product_Discovery": 4,
+            "User_Reviews_Influence": 5,
+            "Influencer_Influence": 3,
+            "Trends_Influence": 3,
+            "Product_Information_Usefulness": 5,
+            "Recommendation_Credibility_Trust": 5,
+            "External_Information_Comparison": 4,
+            "Overall_Social_Media_Influence": 4,
+            "Daily_Time_Numeric": 3.0,
+            "Most_Used_Platform": "Instagram",
+            "Age_Group": "18-21",
+            "Gender": "Female",
+        }
+        pred = predict_single_consumer(ml_res["best_reg_pipe"], ml_res["best_clf_pipe"], sample)
+        self.assertGreaterEqual(pred["predicted_score"], 1.0)
+        self.assertLessEqual(pred["predicted_score"], 5.0)
+        self.assertGreater(pred["high_intent_probability"], 50.0)
+
+    def test_recommender(self):
+        rec = generate_recommendations(
+            self.df,
+            business_category="Beauty & Personal Care",
+            target_age="18-21",
+            marketing_goal="Trust & High Conversion",
+        )
+        self.assertFalse(rec["platform_df"].empty)
+        self.assertFalse(rec["lever_df"].empty)
+        self.assertEqual(len(rec["top_formats"]), 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
