@@ -39,6 +39,11 @@ from src.stats_engine import (
     run_group_comparison_tests,
     run_ols_regression,
 )
+from src.vietnam_comparison import (
+    analyze_vietnam_drivers,
+    compare_country_constructs,
+    load_vietnam_data,
+)
 
 # ---------------------------------------------------------------------------
 # Page Configuration & Styling
@@ -129,6 +134,11 @@ PLATFORM_COLORS = {
 @st.cache_data
 def get_data():
     return load_survey_data()
+
+
+@st.cache_data
+def get_vietnam_data():
+    return load_vietnam_data()
 
 
 @st.cache_data
@@ -266,14 +276,15 @@ st.write("")
 # ---------------------------------------------------------------------------
 # Main Navigation Tabs (Aligned to the 6 Project Objectives)
 # ---------------------------------------------------------------------------
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(
     [
         "1️⃣ Engagement & Platforms",
         "2️⃣ Content & Promotions",
         "3️⃣ Statistical & Trust Analysis",
         "4️⃣ ML Predictive Modeling",
         "5️⃣ Business Expansion Planner",
-        "6️⃣ Data & Methodology",
+        "6️⃣ Cross-Country Study (Vietnam)",
+        "7️⃣ Data & Methodology",
     ]
 )
 
@@ -883,9 +894,112 @@ with tab5:
     )
 
 # ===========================================================================
-# TAB 6: Data Explorer & Methodology (Objective 6 Support)
+# TAB 6: Cross-Country Study (Primary Cohort vs. Vietnam S-Commerce Cohort)
 # ===========================================================================
 with tab6:
+    st.subheader("Cross-Country Comparative Study: Primary Cohort vs. Vietnam Gen Z (n = 757)")
+    st.caption(
+        "Compare social commerce engagement, trust, usefulness, and purchase intention between your primary survey and the published Vietnam Gen Z university student dataset (S-COMMERCE_GenZ_UniversityStudent_757_DIB.csv)."
+    )
+
+    try:
+        vn_df = get_vietnam_data()
+    except Exception as exc:
+        st.error(f"Could not load Vietnam dataset: {exc}")
+        vn_df = pd.DataFrame()
+
+    if not vn_df.empty:
+        vk1, vk2, vk3, vk4 = st.columns(4)
+        vk1.metric("Vietnam Sample (n)", f"{len(vn_df):,}", "University Gen Z (18–27)")
+        vk2.metric(
+            "VN Purchase Intention (IB)",
+            f"{vn_df['IB_PurchaseIntention'].mean():.2f} / 5",
+            f"vs {df['Purchase_Intention_Score'].mean():.2f} Primary",
+        )
+        vk3.metric(
+            "VN Platform Trust (TP)",
+            f"{vn_df['TP_Trust'].mean():.2f} / 5",
+            f"vs {df['Recommendation_Credibility_Trust'].mean():.2f} Primary",
+        )
+        vk4.metric(
+            "VN Daily Active Users",
+            f"{(vn_df['Frequency_Label'] == 'Daily').mean()*100:.1f}%",
+            f"{(vn_df['Area_Label'] == 'Urban').mean()*100:.1f}% Urban",
+        )
+
+        # Harmonized Construct Comparison
+        st.markdown("#### 1. Harmonized Construct Comparison (Mann-Whitney U Test)")
+        comp_df = compare_country_constructs(df, vn_df)
+        st.dataframe(comp_df, width="stretch", hide_index=True)
+
+        comp_melt = comp_df.melt(
+            id_vars="Harmonized Construct",
+            value_vars=["Primary Cohort Mean", "Vietnam Cohort Mean"],
+            var_name="Country Cohort",
+            value_name="Mean Score (1-5)",
+        )
+        fig_country = px.bar(
+            comp_melt,
+            x="Harmonized Construct",
+            y="Mean Score (1-5)",
+            color="Country Cohort",
+            barmode="group",
+            text=comp_melt["Mean Score (1-5)"].round(2),
+            title="Primary Cohort vs. Vietnam Gen Z: Engagement, Trust, Usefulness & Purchase Intention",
+            color_discrete_map={
+                "Primary Cohort Mean": "#4f46e5",
+                "Vietnam Cohort Mean": "#0ea5e9",
+            },
+        )
+        fig_country.update_layout(height=380, yaxis_range=[0, 5])
+        st.plotly_chart(fig_country, width="stretch")
+
+        # Vietnam Drivers & Regional/Income Breakdown
+        vn_drivers = analyze_vietnam_drivers(vn_df)
+        vc_left, vc_right = st.columns(2)
+        with vc_left:
+            st.markdown("#### 2. What Drives Purchase Intention (IB) in Vietnam?")
+            st.dataframe(vn_drivers["corr_df"], width="stretch", hide_index=True)
+            st.markdown(f"**Vietnam OLS Multiple Regression (R² = {vn_drivers['r2']:.4f})**")
+            st.dataframe(vn_drivers["ols_df"], width="stretch", hide_index=True)
+
+        with vc_right:
+            st.markdown("#### 3. Vietnam Urban vs. Suburban vs. Rural Behavior")
+            area_perf = (
+                vn_df.groupby("Area_Label", as_index=False)[
+                    ["TP_Trust", "PU_Usefulness", "SP_SocialPresence", "IB_PurchaseIntention"]
+                ]
+                .mean()
+                .melt(id_vars="Area_Label", var_name="Construct", value_name="Mean Score (1-5)")
+            )
+            fig_area = px.bar(
+                area_perf,
+                x="Area_Label",
+                y="Mean Score (1-5)",
+                color="Construct",
+                barmode="group",
+                title="Vietnam S-Commerce Scores by Residence Area",
+            )
+            fig_area.update_layout(height=360, yaxis_range=[0, 5])
+            st.plotly_chart(fig_area, width="stretch")
+
+        st.markdown(
+            """
+            <div class="insight-box">
+            <b>Cross-Country Business Takeaway:</b> Across both cohorts, <b>Trust</b> and <b>Perceived Usefulness</b>
+            are consistently the strongest drivers of Gen Z purchase intention. However, the Vietnam cohort shows higher
+            baseline platform usefulness and social presence (Facebook, Zalo, TikTok ecosystem), meaning businesses
+            expanding across borders must localize platform choice (e.g., Zalo/TikTok in Vietnam vs. Instagram/YouTube
+            in the primary cohort) while keeping <b>verified reviews & transparent trust</b> at the core.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+# ===========================================================================
+# TAB 7: Data Explorer & Methodology (Objective 6 Support)
+# ===========================================================================
+with tab7:
     st.subheader("Data Explorer, Quality Notes & Research Methodology")
 
     with st.expander("⚠️ Dataset Provenance & Synthetic Data Notice", expanded=True):

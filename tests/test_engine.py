@@ -11,6 +11,11 @@ from src.ml_engine import (
     train_and_evaluate_models,
 )
 from src.recommender import estimate_roi_breakeven, generate_recommendations
+from src.vietnam_comparison import (
+    analyze_vietnam_drivers,
+    compare_country_constructs,
+    load_vietnam_data,
+)
 from src.stats_engine import (
     compute_correlation_matrix,
     run_chi_square_tests,
@@ -122,6 +127,15 @@ class TestGenZAnalytics(unittest.TestCase):
         up_df, err = load_uploaded_survey(csv_buf)
         self.assertIsNone(err)
         self.assertEqual(len(up_df), 30)
+
+    def test_vietnam_cross_country(self):
+        vn_df = load_vietnam_data()
+        self.assertEqual(len(vn_df), 757)
+        self.assertIn("IB_PurchaseIntention", vn_df.columns)
+        comp = compare_country_constructs(self.df, vn_df)
+        self.assertEqual(len(comp), 4)
+        drv = analyze_vietnam_drivers(vn_df)
+        self.assertGreater(drv["r2"], 0.3)
 
 
 if __name__ == "__main__":
