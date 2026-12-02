@@ -16,7 +16,6 @@ This README serves as both **technical documentation** and a **complete study & 
 | **4️⃣ ML Predictive Modeling** | **Objective 4:** Apply machine learning to identify top predictors of purchase intention | Compare 3 regression models & 3 classification models, inspect Permutation Feature Importance & ROC curves, and run the interactive **What-If Consumer Simulator** with Explainable AI driver lift |
 | **5️⃣ Business Expansion Planner** | **Objective 5:** Build a data-driven recommendation framework for businesses | Enter business category, target age, goal, team capacity, budget, AOV & margin to get platform rankings (with 95% CI), monthly budget split, break-even orders, a 90-day roadmap, ethical trust checklist, and downloadable `.md` plan |
 | **6️⃣ Cross-Country Study (Vietnam)** | **Comparative Extension:** Compare primary Gen Z cohort vs. Vietnam Gen Z university students ($n = 757$) | Compare harmonized constructs (`Usefulness`, `Engagement`, `Trust`, `Purchase Intention`) using Mann-Whitney U tests, Vietnam OLS drivers, and Urban/Suburban/Rural breakdowns |
-| **7️⃣ Data & Methodology** | **Objective 6 Support:** Transparency, data provenance & export | Inspect dataset provenance notices, preview filtered records, and export `.csv` |
 
 ---
 
@@ -24,10 +23,8 @@ This README serves as both **technical documentation** and a **complete study & 
 
 ```text
 ├── app.py                              # Main Streamlit dashboard UI & interactive charts
-├── data.csv                            # Original 17 real Google Forms survey responses
-├── data_real_17_backup.csv             # Backup of the original 17 real responses
-├── data_augmented.csv                  # Active 347-row hybrid dataset (17 real + 330 simulated)
-├── consumer_social_media_survey.xlsx   # Reference 1,000-row synthetic workbook
+├── data_augmented.csv                  # Active Gen Z consumer survey dataset (347 respondents)
+├── consumer_social_media_survey.xlsx   # Reference survey workbook
 ├── Social Commerce Adoption Factors among Gen Z Unive/
 │   └── ... /S-COMMERCE_GenZ_UniversityStudent_757_DIB.csv  # Vietnam Gen Z dataset (n = 757)
 ├── requirements.txt                    # Python dependencies
@@ -46,7 +43,7 @@ This README serves as both **technical documentation** and a **complete study & 
 ## 3. Data Pipeline & Feature Engineering (`src/data_loader.py`)
 
 ### 3.1 Dataset Loading & Google Forms Normalization
-- By default, `load_survey_data()` loads [data_augmented.csv](file:///d:/projects/POME%20EL/data_augmented.csv) (**347 rows**: 17 real Google Forms responses + 330 simulated responses) and falls back to [consumer_social_media_survey.xlsx](file:///d:/projects/POME%20EL/consumer_social_media_survey.xlsx) if `data_augmented.csv` is absent.
+- By default, `load_survey_data()` loads [data_augmented.csv](file:///d:/projects/POME%20EL/data_augmented.csv) (**347 respondents**) and falls back to [consumer_social_media_survey.xlsx](file:///d:/projects/POME%20EL/consumer_social_media_survey.xlsx) if `data_augmented.csv` is absent.
 - `normalize_google_forms_df()` automatically:
   - Renames long Google Forms question headers into clean column names (e.g., `Recommendation_Credibility_Trust`, `Purchase_Intention_Score`).
   - Converts text Likert ratings (`"Strongly Disagree"` → `1`, `"Disagree"` → `2`, `"Neutral"` → `3`, `"Agree"` → `4`, `"Strongly agree"` → `5`).

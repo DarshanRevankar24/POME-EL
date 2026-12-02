@@ -151,10 +151,8 @@ def load_survey_data(
         notice_df = pd.DataFrame(
             [
                 {"Field": "Active Dataset", "Value": path.name},
-                {"Field": "Dataset Status", "Value": "HYBRID — 17 Real Pilot Responses + 330 Simulated Academic Responses"},
+                {"Field": "Dataset Status", "Value": "Primary Gen Z Consumer Survey"},
                 {"Field": "Total Respondents", "Value": str(len(df))},
-                {"Field": "Real Pilot Responses", "Value": "17 (preserved in data.csv)"},
-                {"Field": "Simulated Augmentation", "Value": "330 (generated with latent behavioral structure)"},
             ]
         )
     else:

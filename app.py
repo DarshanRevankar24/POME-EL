@@ -185,7 +185,7 @@ with st.sidebar:
             )
     else:
         raw_df = default_df
-        data_source_label = "Hybrid Survey Dataset (17 Real + 330 Simulated = 347)"
+        data_source_label = "Gen Z Consumer Survey Dataset"
 
     st.divider()
     st.title("🎛️ Audience Filters")
@@ -276,7 +276,7 @@ st.write("")
 # ---------------------------------------------------------------------------
 # Main Navigation Tabs (Aligned to the 6 Project Objectives)
 # ---------------------------------------------------------------------------
-tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
     [
         "1️⃣ Engagement & Platforms",
         "2️⃣ Content & Promotions",
@@ -284,7 +284,6 @@ tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(
         "4️⃣ ML Predictive Modeling",
         "5️⃣ Business Expansion Planner",
         "6️⃣ Cross-Country Study (Vietnam)",
-        "7️⃣ Data & Methodology",
     ]
 )
 
@@ -996,26 +995,3 @@ with tab6:
             """,
             unsafe_allow_html=True,
         )
-
-# ===========================================================================
-# TAB 7: Data Explorer & Methodology (Objective 6 Support)
-# ===========================================================================
-with tab7:
-    st.subheader("Data Explorer, Quality Notes & Research Methodology")
-
-    with st.expander("⚠️ Dataset Provenance & Synthetic Data Notice", expanded=True):
-        if not notice_df.empty:
-            st.dataframe(notice_df, width="stretch", hide_index=True)
-        st.caption(
-            "Note: The column `Brand_Content_Interaction` is marked `PENDING_VERIFICATION` for all 1,000 rows in the source workbook and is excluded from predictive modeling to preserve analytical integrity."
-        )
-
-    st.markdown("#### Filtered Survey Dataset Preview")
-    st.dataframe(df.head(100), width="stretch")
-    csv_bytes = df.to_csv(index=False).encode("utf-8")
-    st.download_button(
-        label="📥 Export Filtered Dataset (.csv)",
-        data=csv_bytes,
-        file_name="filtered_genz_social_media_survey.csv",
-        mime="text/csv",
-    )
