@@ -276,7 +276,7 @@ st.write("")
 # ---------------------------------------------------------------------------
 # Main Navigation Tabs (Aligned to the 6 Project Objectives)
 # ---------------------------------------------------------------------------
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
+tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(
     [
         "1️⃣ Engagement & Platforms",
         "2️⃣ Content & Promotions",
@@ -284,6 +284,7 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
         "4️⃣ ML Predictive Modeling",
         "5️⃣ Business Expansion Planner",
         "6️⃣ Cross-Country Study (Vietnam)",
+        "7️⃣ Dataset & Export",
     ]
 )
 
@@ -995,3 +996,20 @@ with tab6:
             """,
             unsafe_allow_html=True,
         )
+
+# ===========================================================================
+# TAB 7: Dataset & Export
+# ===========================================================================
+with tab7:
+    st.subheader("Survey Dataset & Export")
+    st.info(f"Total Survey Responses Loaded: **{len(raw_df):,}** respondents (currently showing **{len(df):,}** matching filters).")
+
+    st.markdown("#### Survey Dataset Preview")
+    st.dataframe(df.head(100), width="stretch")
+    csv_bytes = df.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        label="📥 Export Filtered Dataset (.csv)",
+        data=csv_bytes,
+        file_name="filtered_genz_social_media_survey.csv",
+        mime="text/csv",
+    )

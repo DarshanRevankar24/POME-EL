@@ -16,6 +16,7 @@ This README serves as both **technical documentation** and a **complete study & 
 | **4️⃣ ML Predictive Modeling** | **Objective 4:** Apply machine learning to identify top predictors of purchase intention | Compare 3 regression models & 3 classification models, inspect Permutation Feature Importance & ROC curves, and run the interactive **What-If Consumer Simulator** with Explainable AI driver lift |
 | **5️⃣ Business Expansion Planner** | **Objective 5:** Build a data-driven recommendation framework for businesses | Enter business category, target age, goal, team capacity, budget, AOV & margin to get platform rankings (with 95% CI), monthly budget split, break-even orders, a 90-day roadmap, ethical trust checklist, and downloadable `.md` plan |
 | **6️⃣ Cross-Country Study (Vietnam)** | **Comparative Extension:** Compare primary Gen Z cohort vs. Vietnam Gen Z university students ($n = 757$) | Compare harmonized constructs (`Usefulness`, `Engagement`, `Trust`, `Purchase Intention`) using Mann-Whitney U tests, Vietnam OLS drivers, and Urban/Suburban/Rural breakdowns |
+| **7️⃣ Dataset & Export** | **Objective 6 Support:** Interactive data exploration & export | View the 347-response survey dataset, inspect filtered records, and export `.csv` |
 
 ---
 
