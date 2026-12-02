@@ -30,7 +30,7 @@ class TestGenZAnalytics(unittest.TestCase):
         cls.df, cls.notice_df = load_survey_data()
 
     def test_data_loaded_and_enriched(self):
-        self.assertEqual(len(self.df), 1000)
+        self.assertEqual(len(self.df), 347)
         self.assertIn("Engagement_Index", self.df.columns)
         self.assertIn("High_Purchase_Intention", self.df.columns)
         self.assertFalse(self.notice_df.empty)
@@ -64,6 +64,7 @@ class TestGenZAnalytics(unittest.TestCase):
         self.assertGreater(ml_res["reg_results"].iloc[0]["Test R²"], 0.45)
 
         sample = {
+            "Brand_Content_Interaction": 4,
             "Regularly_Engage_With_Product_Content": 4,
             "Social_Media_Product_Discovery": 4,
             "User_Reviews_Influence": 5,
@@ -102,6 +103,7 @@ class TestGenZAnalytics(unittest.TestCase):
     def test_explainability_and_upload_validation(self):
         ml_res = train_and_evaluate_models(self.df)
         sample = {
+            "Brand_Content_Interaction": 4,
             "Regularly_Engage_With_Product_Content": 4,
             "Social_Media_Product_Discovery": 4,
             "User_Reviews_Influence": 5,

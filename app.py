@@ -185,7 +185,7 @@ with st.sidebar:
             )
     else:
         raw_df = default_df
-        data_source_label = "Built-in Survey Dataset (consumer_social_media_survey.xlsx)"
+        data_source_label = "Hybrid Survey Dataset (17 Real + 330 Simulated = 347)"
 
     st.divider()
     st.title("🎛️ Audience Filters")
@@ -678,6 +678,7 @@ with tab4:
 
         time_num = float(DAILY_TIME_ORDER.index(in_time) + 1)
         sim_input = {
+            "Brand_Content_Interaction": in_engage,
             "Regularly_Engage_With_Product_Content": in_engage,
             "Social_Media_Product_Discovery": in_disc,
             "User_Reviews_Influence": in_reviews,

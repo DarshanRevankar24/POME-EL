@@ -32,6 +32,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.data_loader import FEATURE_LABELS
 
 NUMERIC_FEATURES = [
+    "Brand_Content_Interaction",
     "Regularly_Engage_With_Product_Content",
     "Social_Media_Product_Discovery",
     "User_Reviews_Influence",
@@ -62,7 +63,10 @@ def _build_preprocessor(num_cols: list[str], cat_cols: list[str]) -> ColumnTrans
 
 def train_and_evaluate_models(df: pd.DataFrame, random_state: int = 42) -> dict[str, Any]:
     """Train regression & classification models to predict Gen Z purchase intention."""
-    num_cols = [c for c in NUMERIC_FEATURES if c in df.columns]
+    num_cols = [
+        c for c in NUMERIC_FEATURES
+        if c in df.columns and pd.api.types.is_numeric_dtype(df[c])
+    ]
     cat_cols = [c for c in CATEGORICAL_FEATURES if c in df.columns]
     all_cols = num_cols + cat_cols
 
@@ -208,7 +212,7 @@ def explain_single_prediction(
     """Compute local sensitivity (one-at-a-time delta vs. dataset baseline) for explainability."""
     baseline: dict[str, Any] = {}
     for col in NUMERIC_FEATURES:
-        if col in df.columns:
+        if col in df.columns and pd.api.types.is_numeric_dtype(df[col]):
             baseline[col] = float(df[col].median())
     for col in CATEGORICAL_FEATURES:
         if col in df.columns:
